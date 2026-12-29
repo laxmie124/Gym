@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>456-Day Gym Challenge</title>
+<meta name="claude:search" content="A gym challenge tracker from 27 December 2026 to 27 March 2028. Tap each day on a monthly calendar to check it off, see your streak and progress, and back up your marks. Also a workout habit calendar.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef0f3;--card:#fff;--ink:#17191e;--mute:#656b76;--line:#cdd1d9;--plate:#1f4fd1;--on:#fff;--today:#e0a100;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#121419;--card:#1c1f26;--ink:#eef0f4;--mute:#9aa1ad;--line:#373c47;--plate:#5b85ff;--on:#08102a;--today:#ffc533}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#121419;--card:#1c1f26;--ink:#eef0f4;--mute:#9aa1ad;--line:#373c47;--plate:#5b85ff;--on:#08102a;--today:#ffc533}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Archivo,system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:20px 14px}
+h1{font-size:1.1rem;margin:0}
+#count{font-size:clamp(3rem,16vw,6rem);font-weight:900;font-stretch:62%;line-height:1;margin:8px 0}
+#count small{font-size:.4em;color:var(--mute)}
+#bar{height:14px;background:var(--line);border-radius:7px;overflow:hidden}
+#fill{height:100%;background:var(--plate)}
+#stats{color:var(--mute);margin:8px 0 16px}
+button,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+button{cursor:pointer}
+button:focus-visible{outline:3px solid var(--today);outline-offset:1px}
+#months{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:16px 0}
+section{background:var(--card);border-radius:12px;padding:12px}
+h2{font-size:1rem;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.grid span{font-size:.75rem;color:var(--mute)}
+.d{aspect-ratio:1;padding:0;border-radius:50%;font-size:.85rem}
+.d[aria-pressed="true"]{background:var(--plate);border-color:var(--plate);color:var(--on);font-weight:800}
+.d.today{box-shadow:0 0 0 3px var(--today)}
+.d:disabled{opacity:.35;cursor:default}
+textarea{width:100%;margin:8px 0}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1f4fd1">
+</head>
+<body>
+<main>
+<h1>Gym challenge</h1>
+<div id="count"></div>
+<div id="bar"><div id="fill"></div></div>
+<p id="stats"></p>
+<button id="jump">Go to today</button>
+<div id="months"></div>
+<details>
+<summary>Back up or restore</summary>
+<textarea id="code" rows="4" aria-label="Backup text"></textarea>
+<button id="exp">Show my backup</button> <button id="imp">Restore from text</button>
+<p id="msg" role="status"></p>
+</details>
+</main>
+<script>
+const N=457,START='2026-12-27',KEY='gym456',$=id=>document.getElementById(id);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const now=()=>iso(new Date());
+let s={start:now(),done:{}};
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.done)s=v}catch(e){}
+s.start=START;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){$('stats').textContent='Could not save on this device. Copy a backup below.'}}
+function days(){const [y,m,d]=s.start.split('-').map(Number);return Array.from({length:N},(_,i)=>new Date(y,m-1,d+i))}
+function stats(){
+ const all=days().map(iso),t=now(),n=all.filter(k=>s.done[k]).length;
+ let i=all.filter(k=>k<=t).length-1,streak=0,best=0,run=0;
+ if(i>=0&&all[i]===t&&!s.done[t])i--;
+ while(i>=0&&s.done[all[i]]){streak++;i--}
+ all.forEach(k=>{run=s.done[k]?run+1:0;best=Math.max(best,run)});
+ $('count').innerHTML=n+'<small> / '+N+'</small>';
+ $('fill').style.width=n/N*100+'%';
+ $('stats').textContent=(n/N*100).toFixed(1)+'% done, '+(N-n)+' to go. Streak '+streak+', best '+best+'. Ends '+days()[N-1].toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+'.';
+}
+function draw(){
+ const box=$('months'),t=now();box.innerHTML='';let key,grid;
+ days().forEach((d,i)=>{
+  const m=d.getFullYear()+'-'+d.getMonth();
+  if(m!==key){key=m;const sec=document.createElement('section');
+   sec.innerHTML='<h2>'+d.toLocaleDateString('en-GB',{month:'long',year:'numeric'})+'</h2><div class="grid">'+['M','T','W','T','F','S','S'].map(x=>'<span>'+x+'</span>').join('')+'</div>';
+   box.append(sec);grid=sec.lastChild;
+   for(let p=(d.getDay()+6)%7;p>0;p--)grid.append(document.createElement('i'))}
+  const k=iso(d),b=document.createElement('button');
+  b.className='d'+(k===t?' today':'');b.textContent=d.getDate();
+  b.title='Day '+(i+1);b.setAttribute('aria-label',d.toDateString()+', day '+(i+1));
+  b.setAttribute('aria-pressed',!!s.done[k]);b.disabled=k>t;
+  b.onclick=()=>{s.done[k]?delete s.done[k]:s.done[k]=1;b.setAttribute('aria-pressed',!!s.done[k]);save();stats()};
+  grid.append(b);
+ });
+ stats();
+}
+$('jump').onclick=()=>{const el=document.querySelector('.today');el?el.scrollIntoView({block:'center'}):$('stats').textContent='Today is outside your challenge dates.'};
+$('exp').onclick=()=>{$('code').value=JSON.stringify(s);$('code').select();$('msg').textContent='Copy this text and keep it somewhere safe.'};
+$('imp').onclick=()=>{try{const v=JSON.parse($('code').value);if(!/^\d{4}-\d\d-\d\d$/.test(v.start)||!v.done)throw 0;s=v;s.start=START;save();draw();$('msg').textContent='Restored.'}catch(e){$('msg').textContent='That is not a backup. Paste the full text and try again.'}};
+save();draw();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
